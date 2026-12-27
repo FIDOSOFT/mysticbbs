@@ -759,6 +759,7 @@ Begin
   If FTelnetServer Then
     Client.WriteStr (TELNET_IAC + TELNET_WILL + TELNET_ECHO +
                      TELNET_IAC + TELNET_WILL + TELNET_SGA  +
+                     TELNET_IAC + TELNET_WILL + TELNET_BINARY +
                      TELNET_IAC + TELNET_DO   + TELNET_BINARY);
 
   {$IFDEF TNDEBUG}
@@ -766,6 +767,7 @@ Begin
     TNLOG('New server connection');
     TNLOG('Sending: IAC WILL ECHO');
     TNLOG('Sending: IAC WILL SGA');
+    TNLOG('Sending: IAC WILL BINARY');
     TNLOG('Sending: IAC DO BINARY');
   End;
   {$ENDIF}
