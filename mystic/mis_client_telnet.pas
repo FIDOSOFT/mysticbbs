@@ -206,7 +206,7 @@ Begin
 
       If Count <= 0 Then Break;
 
-      Client.WriteBuf (Buffer, Count);
+      If Client.WriteBufEscaped(Buffer, Count) < 0 Then Break;
     End;
 
     If fpFD_ISSET(Client.FSocketHandle, RDFDSET) = 1 Then Begin

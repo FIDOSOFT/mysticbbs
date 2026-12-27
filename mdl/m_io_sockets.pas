@@ -75,7 +75,7 @@ Type
     Function    WriteLine       (Str: String) : LongInt; Override;
     Function    WriteStr        (Str: String) : LongInt; Override;
     Function    WriteFile       (Prefix, FileName: String) : Boolean;
-    Function    WriteBufEscaped (Var Buf: TIOBuffer; Var Len: LongInt) : LongInt;
+    Function    WriteBufEscaped (Const Buf: Array of Char; Len: LongInt) : LongInt;
     Procedure   TelnetInBuffer  (Var Buf: TIOBuffer; Var Len: LongInt);
     Function    ReadBuf         (Var Buf; Len: LongInt) : LongInt; Override;
     Function    ReadLine        (Var Str: String) : LongInt; Override;
@@ -281,33 +281,37 @@ Begin
   Result := True;
 End;
 
-Function TIOSocket.WriteBufEscaped (Var Buf: TIOBuffer; Var Len: LongInt) : LongInt;
+Function TIOSocket.WriteBufEscaped (Const Buf: Array of Char; Len: LongInt) : LongInt;
 Var
-  Temp    : Array[0..TIOBufferSize * 2] of Char;
+  Temp    : Array[0..2 * SizeOf(TIOBuffer) - 1] of Char;
   TempPos : LongInt;
   Count   : LongInt;
+  Sent    : LongInt;
 Begin
+  Result := -1;
+  If (Len < 0) Or (Len > Length(Buf)) Or (Len > SizeOf(TIOBuffer)) Then Exit;
+
   TempPos := 0;
 
-  For Count := 0 to Len Do
+  For Count := 0 to Len - 1 Do Begin
+    Temp[TempPos] := Buf[Count];
+    Inc (TempPos);
+
     If Buf[Count] = TELNET_IAC Then Begin
       Temp[TempPos] := TELNET_IAC;
       Inc (TempPos);
-      Temp[TempPos] := TELNET_IAC;
-      Inc (TempPos);
-    End Else Begin
-      Temp[TempPos] := Buf[Count];
-      Inc (TempPos);
     End;
+  End;
 
-  Dec(TempPos);
-
-  Result := fpSend(FSocketHandle, @Temp, TempPos, FPSENDOPT);
-
-  While (Result = -1) and (SocketError = ESOCKEWOULDBLOCK) Do Begin
-    WaitMS(25);
-
-    Result := fpSend(FSocketHandle, @Temp, TempPos, FPSENDOPT);
+  { A short socket write can split an escaped IAC pair. }
+  Result := 0;
+  While Result < TempPos Do Begin
+    Sent := WriteBuf(Temp[Result], TempPos - Result);
+    If Sent <= 0 Then Begin
+      Result := -1;
+      Exit;
+    End;
+    Inc (Result, Sent);
   End;
 End;
 

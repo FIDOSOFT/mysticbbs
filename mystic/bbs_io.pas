@@ -332,7 +332,7 @@ Begin
   {$IFDEF WINDOWS}
   If OutBufPos > 0 Then Begin
     If Not TBBSCore(Core).LocalMode Then
-      TBBSCore(Core).Client.WriteBuf(OutBuffer, OutBufPos);
+      TIOSocket(TBBSCore(Core).Client).WriteBufEscaped(OutBuffer, OutBufPos);
 
     If Session.Pipe.Connected Then
       Session.Pipe.SendToPipe(OutBuffer, OutBufPos);
